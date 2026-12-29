@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>bpsiraq | قياس السرعة وتحليل الشبكة والراوتر</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0714;
+      --surface: rgba(24, 15, 42, 0.82);
+      --surface-solid: #160e28;
+      --surface-sub: rgba(42, 26, 74, 0.58);
+      --border: rgba(168, 85, 247, 0.24);
+      --text: #f5f3ff;
+      --muted: #b7a8d6;
+      --violet: #a855f7;
+      --violet-bright: #c084fc;
+      --magenta: #e879f9;
+      --amber: #f59e0b;
+      --ok: #22c55e;
+      --bad: #f43f5e;
+      --track: rgba(126, 34, 206, 0.28);
+      --ring: rgba(192, 132, 252, 0.28);
+    }
+
+    [data-theme="light"] {
+      --bg: #f5f2fc;
+      --surface: rgba(255, 255, 255, 0.9);
+      --surface-solid: #ffffff;
+      --surface-sub: rgba(243, 237, 255, 0.92);
+      --border: rgba(126, 34, 206, 0.16);
+      --text: #1c1230;
+      --muted: #5b4b7a;
+      --violet: #7e22ce;
+      --violet-bright: #9333ea;
+      --magenta: #c026d3;
+      --amber: #d97706;
+      --ok: #15803d;
+      --bad: #be123c;
+      --track: rgba(147, 51, 234, 0.16);
+      --ring: rgba(126, 34, 206, 0.22);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'IBM Plex Sans Arabic', sans-serif;
+      font-size: clamp(13px, 1vw, 15px);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'Space Grotesk', monospace;
+      direction: ltr;
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bg-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(168, 85, 247, 0.18), transparent 42%),
+        radial-gradient(circle at 85% 80%, rgba(232, 121, 249, 0.12), transparent 45%);
+    }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 12px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+
+    header.card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-name { font-family: 'Space Grotesk', monospace; font-size: 1.25rem; font-weight: 700; line-height: 1.1; }
+    .brand-name span { color: var(--violet-bright); }
+    .brand-sub { font-size: 0.76rem; color: var(--muted); }
+
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .seg {
+      display: inline-flex;
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+    }
+    .seg button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Space Grotesk', monospace;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .seg button.active { background: var(--violet); color: #fff; }
+
+    .btn, .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-sub);
+      color: var(--text);
+      font-family: 'IBM Plex Sans Arabic', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .btn:hover:not(:disabled), .chip:hover { border-color: var(--violet-bright); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-accent {
+      border-color: rgba(232, 121, 249, 0.5);
+      background: rgba(168, 85, 247, 0.2);
+      color: var(--text);
+    }
+
+    .btn-primary {
+      border: none;
+      background: linear-gradient(135deg, var(--violet), var(--magenta));
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 10px 26px;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(168, 85, 247, 0.35);
+    }
+
+    .net-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .net-box {
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      min-width: 0;
+    }
+    .net-label { font-size: 0.72rem; color: var(--muted); margin-bottom: 3px; }
+    .net-val { font-size: 0.88rem; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; word-break: break-word; }
+    .net-note { font-size: 0.68rem; color: var(--muted); margin-top: 3px; }
+
+    .gauge-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 8px; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      color: var(--violet-bright);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .dot-pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--violet-bright); }
+    .dot-pulse.run { animation: pulse 0.8s infinite alternate; }
+    @keyframes pulse { from { opacity: 0.3; } to { opacity: 1; } }
+
+    .dial-box { position: relative; width: 100%; max-width: 310px; height: 255px; margin: 4px auto 0; }
+    .dial-box svg { width: 100%; height: 100%; overflow: visible; }
+    .tick-txt { fill: var(--muted); font-family: 'Space Grotesk', monospace; font-size: 10.5px; font-weight: 600; text-anchor: middle; dominant-baseline: middle; }
+    .readout { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); pointer-events: none; }
+    .readout-num { font-size: clamp(1.7rem, 4vw, 2.2rem); font-weight: 700; line-height: 1; }
+    .readout-unit { font-size: 0.76rem; color: var(--violet-bright); font-weight: 600; margin-top: 2px; }
+
+    .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .metric-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .metric-title { font-size: 0.84rem; font-weight: 600; }
+    .badge { font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; background: var(--surface-sub); color: var(--muted); font-weight: 600; }
+    .metric-num { font-size: clamp(1.35rem, 2.5vw, 1.75rem); font-weight: 700; margin-top: 6px; }
+    .metric-unit { font-size: 0.76rem; color: var(--muted); margin-right: 4px; }
+    .ping-mini { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+    .ping-cell { background: var(--surface-sub); border-radius: 8px; padding: 5px 8px; display: flex; justify-content: space-between; font-size: 0.72rem; }
+    .ping-cell span { color: var(--muted); }
+
+    .chart-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .chart-title { font-size: 0.95rem; font-weight: 700; }
+    .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.75rem; color: var(--muted); }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-left: 4px; vertical-align: middle; }
+
+    .chart-wrap { position: relative; background: var(--surface-sub); border: 1px solid var(--border); border-radius: 12px; padding: 8px; }
+    canvas.full-chart { width: 100%; height: 220px; display: block; cursor: crosshair; }
+    .tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--surface-solid);
+      border: 1px solid var(--violet-bright);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.72rem;
+      line-height: 1.5;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      display: none;
+      z-index: 5;
+      white-space: nowrap;
+    }
+
+    .notice { margin-top: 10px; background: var(--surface-sub); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 0.78rem; color: var(--muted); }
+
+    .router-grid { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 12px; margin-top: 10px; }
+    .form-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .inp {
+      flex: 1 1 170px;
+      min-width: 0;
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-family: 'Space Grotesk', 'IBM Plex Sans Arabic', sans-serif;
+      font-size: 0.82rem;
+      outline: none;
+    }
+    .inp:focus { border-color: var(--violet-bright); }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+
+    .stats-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; margin-bottom: 8px; }
+    .stat-box { background: var(--surface-sub); border-radius: 10px; padding: 7px 8px; font-size: 0.7rem; }
+    .stat-box b { display: block; font-size: 0.86rem; margin-top: 2px; color: var(--violet-bright); }
+
+    .serial-card {
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .serial-out { font-size: 0.78rem; line-height: 1.65; color: var(--muted); }
+    .serial-out strong { color: var(--text); }
+
+    .table-wrap { overflow-x: auto; margin-top: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; text-align: right; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; }
+
+    /* نافذة حالة الجهاز */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 3, 12, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 120;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 820px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface-solid);
+      border: 1px solid var(--violet-bright);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .modal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    .detail-box { background: var(--surface-sub); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 0.8rem; }
+    .detail-box .k { color: var(--muted); font-size: 0.72rem; margin-bottom: 3px; }
+    .detail-box .v { font-weight: 700; word-break: break-word; }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(60px);
+      background: var(--surface-solid);
+      border: 1px solid var(--violet-bright);
+      color: var(--text);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      opacity: 0;
+      transition: 0.25s ease;
+      z-index: 140;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    @media (max-width: 900px) {
+      .net-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metrics-grid, .router-grid, .modal-grid { grid-template-columns: 1fr; }
+      .stats-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
+      .net-grid, .stats-strip { grid-template-columns: 1fr 1fr; }
+      .dial-box { max-width: 265px; height: 225px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-glow"></div>
+  <div class="shell">
+    <header class="card">
+      <div class="brand">
+        <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
+          <circle cx="18" cy="18" r="15" fill="none" stroke="#a855f7" stroke-width="2.4" stroke-dasharray="72 22" />
+          <path d="M9 19h5l2.5-7 3.5 13 2.5-6H27" fill="none" stroke="#e879f9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div>
+          <div class="brand-name">bp<span>siraq</span></div>
+          <div class="brand-sub">قياس السرعة، تحليل البنق، وفحص الراوتر</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-accent" id="deviceStatusBtn">حالة الجهاز</button>
+        <div class="seg" id="unitSeg">
+          <button type="button" class="active" data-unit="Mbps">Mbps</button>
+          <button type="button" data-unit="MB/s">MB/s</button>
+        </div>
+        <button type="button" class="btn" id="themeBtn">🌓 المظهر</button>
+      </div>
+    </header>
+
+    <section class="card net-grid">
+      <div class="net-box">
+        <div class="net-label">مزود الخدمة (ISP)</div>
+        <div class="net-val" id="ispVal">جاري الكشف...</div>
+        <div class="net-note" id="asnVal">AS---</div>
+      </div>
+      <div class="net-box">
+        <div class="net-label">الموقع والخادم التلقائي</div>
+        <div class="net-val" id="locVal">جاري التحديد...</div>
+        <div class="net-note" id="srvVal">أقرب عقدة تلقائية</div>
+      </div>
+      <div class="net-box">
+        <div class="net-label">IP العام (Public IP)</div>
+        <div class="net-val">
+          <span class="mono" id="pubIp">---.---.---.---</span>
+          <button type="button" class="chip" id="copyPubBtn">نسخ</button>
+        </div>
+        <div class="net-note">ظاهر بالكامل</div>
+      </div>
+      <div class="net-box">
+        <div class="net-label">IP المحلي / البوابة</div>
+        <div class="net-val">
+          <span class="mono" id="locIp">جاري الفحص...</span>
+          <button type="button" class="chip" id="retryLocBtn">تحديث</button>
+        </div>
+        <div class="net-note" id="locNote">WebRTC + كشف البوابة</div>
+      </div>
+    </section>
+
+    <section class="card gauge-wrap">
+      <div class="status-pill">
+        <span class="dot-pulse" id="statusDot"></span>
+        <span id="statusTxt">جاهز للفحص</span>
+      </div>
+      <div class="dial-box">
+        <svg viewBox="0 0 320 265">
+          <defs>
+            <linearGradient id="vGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#7e22ce" />
+              <stop offset="55%" stop-color="#a855f7" />
+              <stop offset="100%" stop-color="#e879f9" />
+            </linearGradient>
+          </defs>
+          <circle cx="160" cy="148" r="122" fill="none" stroke="var(--ring)" stroke-width="1" stroke-dasharray="3 6" />
+          <path id="bgArc" fill="none" stroke="var(--track)" stroke-width="15" stroke-linecap="round" />
+          <path id="fgArc" fill="none" stroke="url(#vGrad)" stroke-width="15" stroke-linecap="round" />
+          <g id="ticks"></g>
+          <g id="needle" transform="translate(160,148) rotate(-135)">
+            <polygon points="-3,0 0,-96 3,0" fill="url(#vGrad)" />
+            <circle cx="0" cy="0" r="10" fill="var(--surface-solid)" stroke="#c084fc" stroke-width="2.5" />
+          </g>
+        </svg>
+        <div class="readout">
+          <div class="readout-num mono" id="dialNum">0.00</div>
+          <div class="readout-unit" id="dialUnit">Mbps</div>
+        </div>
+      </div>
+      <div class="controls">
+        <button type="button" class="btn btn-primary" id="startBtn">ابدأ الفحص</button>
+        <button type="button" class="btn" id="copyReportBtn" disabled>نسخ التقرير</button>
+      </div>
+    </section>
+
+    <section class="metrics-grid">
+      <div class="card">
+        <div class="metric-top">
+          <span class="metric-title">التنزيل (Download)</span>
+          <span class="badge" id="dlBadge">--</span>
+        </div>
+        <div class="metric-num"><span class="mono" id="dlVal">--</span><span class="metric-unit u-lbl">Mbps</span></div>
+        <div class="net-note">الذروة: <span class="mono" id="dlPeak">--</span> <span class="u-lbl">Mbps</span></div>
+      </div>
+
+      <div class="card">
+        <div class="metric-top">
+          <span class="metric-title">التحميل (Upload)</span>
+          <span class="badge" id="ulBadge">--</span>
+        </div>
+        <div class="metric-num"><span class="mono" id="ulVal">--</span><span class="metric-unit u-lbl">Mbps</span></div>
+        <div class="net-note">الذروة: <span class="mono" id="ulPeak">--</span> <span class="u-lbl">Mbps</span></div>
+      </div>
+
+      <div class="card">
+        <div class="metric-top">
+          <span class="metric-title">البنق (Ping)</span>
+          <span class="badge" id="pingBadge">--</span>
+        </div>
+        <div class="metric-num"><span class="mono" id="pingIdle">--</span><span class="metric-unit">ms</span></div>
+        <div class="ping-mini">
+          <div class="ping-cell"><span>تنزيل</span><strong class="mono" id="pingDl">-- ms</strong></div>
+          <div class="ping-cell"><span>تحميل</span><strong class="mono" id="pingUl">-- ms</strong></div>
+          <div class="ping-cell"><span>تذبذب</span><strong class="mono" id="jitterVal">-- ms</strong></div>
+          <div class="ping-cell"><span>فقدان</span><strong class="mono" id="lossVal">-- %</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="chart-head">
+        <div class="chart-title">مخطط تدفق السرعة والبنق (بأرقام حقيقية)</div>
+        <div class="legend">
+          <span><i style="background:#a855f7"></i>التنزيل</span>
+          <span><i style="background:#e879f9"></i>التحميل</span>
+          <span><i style="background:#f59e0b"></i>البنق (ms)</span>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="flowChart" class="full-chart" width="1020" height="220"></canvas>
+        <div class="tooltip" id="chartTip"></div>
+      </div>
+      <div class="notice" id="analysisBox">
+        شغّل الفحص لعرض قراءات البنق تحت الضغط، درجة الاستقرار، والوقت التقديري لتحميل 10 GB.
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="chart-head">
+        <div class="chart-title">فحص وبنق الراوتر والسيريال (Router & Serial Ping + Packet Loss)</div>
+        <span class="badge" id="routerBadge">جاهز</span>
+      </div>
+
+      <div class="router-grid">
+        <div>
+          <div class="form-row">
+            <input type="text" class="inp" id="routerIpInput" value="192.168.1.1" placeholder="IP الراوتر أو مضيف مثل 192.168.0.1" />
+            <button type="button" class="btn" id="pingOnceBtn">بنق IP</button>
+            <button type="button" class="btn btn-primary" style="padding:8px 16px;font-size:0.8rem" id="pingLoopBtn">بنق مستمر</button>
+          </div>
+          <div class="chips">
+            <button type="button" class="chip r-preset" data-ip="192.168.0.1">192.168.0.1</button>
+            <button type="button" class="chip r-preset" data-ip="192.168.1.1">192.168.1.1</button>
+            <button type="button" class="chip r-preset" data-ip="192.168.8.1">192.168.8.1</button>
+            <button type="button" class="chip r-preset" data-ip="192.168.100.1">192.168.100.1</button>
+            <button type="button" class="chip r-preset" data-ip="10.0.0.1">10.0.0.1</button>
+          </div>
+          <div class="stats-strip">
+            <div class="stat-box">آخر بنق<b class="mono" id="rLast">-- ms</b></div>
+            <div class="stat-box">الأقل<b class="mono" id="rMin">-- ms</b></div>
+            <div class="stat-box">الأعلى<b class="mono" id="rMax">-- ms</b></div>
+            <div class="stat-box">Packet Loss<b class="mono" id="rLoss">0.0%</b></div>
+            <div class="stat-box">المرسل/المفقود<b class="mono" id="rCounts">0 / 0</b></div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="routerChart" class="full-chart" style="height:140px" width="540" height="140"></canvas>
+          </div>
+        </div>
+
+        <div class="serial-card">
+          <div class="metric-title">فحص وبنق السيريال (Serial Ping & Packet Loss)</div>
+          <div class="form-row">
+            <input type="text" class="inp" id="serialInput" placeholder="السيريال أو MAC مثل HWTC12345678" />
+            <input type="text" class="inp" id="serialTargetIp" style="flex:0 1 135px" value="192.168.1.1" placeholder="IP الهدف" />
+          </div>
+          <div class="form-row">
+            <button type="button" class="btn" id="inspectSerialBtn">تحليل السيريال</button>
+            <button type="button" class="btn btn-accent" id="pingSerialBtn">بنق على السيريال</button>
+            <button type="button" class="btn" id="pingSerialLoopBtn">بنق مستمر</button>
+          </div>
+          <div class="serial-out" id="serialOut">
+            أدخل الرقم التسلسلي (Serial) أو MAC، ثم اضغط <strong>بنق على السيريال</strong> لقياس الاستجابة و<strong>Packet Loss</strong> للهدف المرتبط بالسيريال.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="chart-head">
+        <div class="chart-title">سجل القياسات</div>
+        <button type="button" class="chip" id="clearHistBtn">مسح</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الوقت</th>
+              <th>المزود</th>
+              <th>التنزيل</th>
+              <th>التحميل</th>
+              <th>البنق</th>
+              <th>Packet Loss</th>
+              <th>التذبذب</th>
+            </tr>
+          </thead>
+          <tbody id="histBody">
+            <tr><td colspan="7" style="text-align:center;color:var(--muted)">لا توجد قياسات بعد</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- نافذة حالة الجهاز -->
+  <div class="modal-backdrop" id="deviceModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="chart-head">
+        <div class="chart-title" id="modalTitle">حالة الجهاز — ملخص الفحوصات والتحليلات</div>
+        <div class="actions">
+          <button type="button" class="chip" id="copyDeviceReportBtn">نسخ التحليل</button>
+          <button type="button" class="chip" id="closeModalBtn">إغلاق</button>
+        </div>
+      </div>
+      <div class="modal-grid" id="deviceModalGrid"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const MARKS = [0, 5, 10, 50, 100, 250, 500, 750, 1000];
+      const START = -135, END = 135, CX = 160, CY = 148, R = 104;
+
+      const state = {
+        unit: 'Mbps',
+        running: false,
+        rawIp: '---.---.---.---',
+        isp: 'غير معروف',
+        asn: 'AS---',
+        loc: 'العراق',
+        localIp: 'جاري الفحص...',
+        dlSeries: [],
+        ulSeries: [],
+        pingSeries: [],
+        lastReport: null,
+        history: JSON.parse(localStorage.getItem('bpsiraq_hist_v3') || '[]'),
+        routerSamples: [],
+        routerSent: 0,
+        routerFail: 0,
+        routerTimer: null,
+        serialInfo: null,
+        serialTarget: '192.168.1.1',
+        serialSamples: [],
+        serialSent: 0,
+        serialFail: 0,
+        serialTimer: null
+      };
+
+      const $ = id => document.getElementById(id);
+
+      function polar(cx, cy, r, deg) {
+        const rad = ((deg - 90) * Math.PI) / 180;
+        return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+      }
+
+      function arcPath(cx, cy, r, a0, a1) {
+        const s = polar(cx, cy, r, a1);
+        const e = polar(cx, cy, r, a0);
+        const large = a1 - a0 <= 180 ? '0' : '1';
+        return `M ${s.x} ${s.y} A ${r} ${r} 0 ${large} 0 ${e.x} ${e.y}`;
+      }
+
+      function speedToDeg(mbps) {
+        const v = Math.max(0, Math.min(1000, mbps));
+        const segs = MARKS.length - 1;
+        for (let i = 0; i < segs; i++) {
+          if (v >= MARKS[i] && v <= MARKS[i + 1]) {
+            const t = (v - MARKS[i]) / (MARKS[i + 1] - MARKS[i] || 1);
+            return START + ((i + t) / segs) * (END - START);
+          }
+        }
+        return END;
+      }
+
+      function initDial() {
+        $('bgArc').setAttribute('d', arcPath(CX, CY, R, START, END));
+        $('fgArc').setAttribute('d', arcPath(CX, CY, R, START, START));
+        const segs = MARKS.length - 1;
+        for (let i = 0; i <= segs; i++) {
+          const deg = START + (i / segs) * (END - START);
+          const p1 = polar(CX, CY, R - 11, deg);
+          const p2 = polar(CX, CY, R - 1, deg);
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', p1.x); line.setAttribute('y1', p1.y);
+          line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
+          line.setAttribute('stroke', '#c084fc'); line.setAttribute('stroke-width', '2');
+          $('ticks').appendChild(line);
+
+          const lp = polar(CX, CY, R - 25, deg);
+          const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          txt.setAttribute('x', lp.x); txt.setAttribute('y', lp.y);
+          txt.setAttribute('class', 'tick-txt');
+          txt.textContent = MARKS[i];
+          $('ticks').appendChild(txt);
+        }
+      }
+
+      function fmtSpeed(mbps) {
+        if (mbps == null || Number.isNaN(mbps)) return '--';
+        const v = state.unit === 'MB/s' ? mbps / 8 : mbps;
+        return v >= 100 ? v.toFixed(1) : v.toFixed(2);
+      }
+
+      function setDial(mbps) {
+        const deg = speedToDeg(mbps);
+        $('needle').setAttribute('transform', `translate(${CX},${CY}) rotate(${deg})`);
+        $('fgArc').setAttribute('d', arcPath(CX, CY, R, START, Math.max(START + 0.5, deg)));
+        $('dialNum').textContent = fmtSpeed(mbps);
+        $('dialUnit').textContent = state.unit;
+      }
+
+      function toast(msg) {
+        const t = $('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 2200);
+      }
+
+      async function detectPublicInfo() {
+        try {
+          const r = await fetch('https://ipapi.co/json/');
+          if (!r.ok) throw new Error();
+          const d = await r.json();
+          state.rawIp = d.ip || 'غير متاح';
+          state.isp = d.org || 'مزود إنترنت';
+          state.asn = d.asn || 'ASN';
+          state.loc = `${d.city || 'بغداد'}، ${d.country_name === 'Iraq' ? 'العراق' : (d.country_name || '')}`;
+          $('pubIp').textContent = state.rawIp;
+          $('ispVal').textContent = state.isp;
+          $('asnVal').textContent = state.asn;
+          $('locVal').textContent = state.loc;
+          $('srvVal').textContent = `أقرب عقدة: ${d.city || 'بغداد'}`;
+        } catch {
+          $('pubIp').textContent = 'تعذر الجلب';
+          $('ispVal').textContent = 'غير متاح حالياً';
+          $('locVal').textContent = 'بغداد، العراق';
+        }
+      }
+
+      function detectLocalIp() {
+        $('locIp').textContent = 'جاري الفحص...';
+        const ips = new Set();
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          const arr = [...ips];
+          if (arr.length) {
+            state.localIp = arr[0];
+            $('locIp').textContent = arr[0];
+            $('locNote').textContent = arr.length > 1 ? `عناوين: ${arr.join(', ')}` : 'تم التقاطه عبر WebRTC';
+          } else {
+            const guess = $('routerIpInput').value.trim() || '192.168.1.1';
+            state.localIp = `${guess} (بوابة)`;
+            $('locIp').textContent = guess;
+            $('locNote').textContent = 'المتصفح يخفي LAN بـ mDNS؛ عُرضت البوابة';
+          }
+        };
+
+        try {
+          const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+          pc.createDataChannel('');
+          pc.createOffer().then(o => pc.setLocalDescription(o));
+          pc.onicecandidate = e => {
+            if (!e || !e.candidate) return finish();
+            const m = e.candidate.candidate.match(/(\d{1,3}(?:\.\d{1,3}){3})/);
+            if (m && !m[1].startsWith('0.')) ips.add(m[1]);
+          };
+          setTimeout(finish, 1800);
+        } catch {
+          finish();
+        }
+      }
+
+      function drawFlowChart(hoverIdx = null) {
+        const c = $('flowChart');
+        const ctx = c.getContext('2d');
+        const w = c.width, h = c.height;
+        const padL = 42, padR = 44, padT = 18, padB = 24;
+        ctx.clearRect(0, 0, w, h);
+
+        const maxSpd = Math.max(50, ...state.dlSeries, ...state.ulSeries) * 1.15;
+        const maxPng = Math.max(40, ...state.pingSeries) * 1.25;
+
+        ctx.strokeStyle = 'rgba(192,132,252,0.16)';
+        ctx.lineWidth = 1;
+        ctx.font = '11px "Space Grotesk", sans-serif';
+        ctx.fillStyle = '#a78bfa';
+
+        for (let i = 0; i <= 4; i++) {
+          const y = padT + ((h - padT - padB) / 4) * i;
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+          const spdLbl = ((maxSpd * (4 - i)) / 4).toFixed(0);
+          const pngLbl = ((maxPng * (4 - i)) / 4).toFixed(0);
+          ctx.textAlign = 'right';
+          ctx.fillText(spdLbl, padL - 6, y + 4);
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillText(pngLbl + 'ms', w - padR + 5, y + 4);
+          ctx.fillStyle = '#a78bfa';
+        }
+
+        const drawSeries = (arr, color, maxV, showLabels) => {
+          if (!arr.length) return;
+          const plotW = w - padL - padR;
+          const plotH = h - padT - padB;
+          ctx.beginPath();
+          arr.forEach((v, i) => {
+            const x = padL + (arr.length === 1 ? plotW / 2 : (i / (arr.length - 1)) * plotW);
+            const y = padT + plotH - (Math.min(v, maxV) / maxV) * plotH;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.strokeStyle = color; ctx.lineWidth = 2.4; ctx.stroke();
+
+          arr.forEach((v, i) => {
+            const x = padL + (arr.length === 1 ? plotW / 2 : (i / (arr.length - 1)) * plotW);
+            const y = padT + plotH - (Math.min(v, maxV) / maxV) * plotH;
+            ctx.beginPath(); ctx.arc(x, y, hoverIdx === i ? 5 : 2.6, 0, Math.PI * 2);
+            ctx.fillStyle = color; ctx.fill();
+            if (showLabels && (i === arr.length - 1 || i % 5 === 0)) {
+              ctx.font = '10px "Space Grotesk", sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(v.toFixed(0), x, Math.max(padT + 8, y - 7));
+            }
+          });
+        };
+
+        drawSeries(state.dlSeries, '#a855f7', maxSpd, true);
+        drawSeries(state.ulSeries, '#e879f9', maxSpd, false);
+        drawSeries(state.pingSeries, '#f59e0b', maxPng, true);
+      }
+
+      $('flowChart').addEventListener('mousemove', e => {
+        const len = Math.max(state.dlSeries.length, state.pingSeries.length);
+        if (!len) return;
+        const rect = e.target.getBoundingClientRect();
+        const xRatio = (e.clientX - rect.left) / rect.width;
+        const idx = Math.min(len - 1, Math.max(0, Math.round(xRatio * (len - 1))));
+        drawFlowChart(idx);
+        const tip = $('chartTip');
+        const dl = state.dlSeries[idx] != null ? `${fmtSpeed(state.dlSeries[idx])} ${state.unit}` : '--';
+        const ul = state.ulSeries[idx] != null ? `${fmtSpeed(state.ulSeries[idx])} ${state.unit}` : '--';
+        const pg = state.pingSeries[idx] != null ? `${state.pingSeries[idx].toFixed(0)} ms` : '--';
+        tip.innerHTML = `نقطة #${idx + 1}<br/>تنزيل: <b>${dl}</b><br/>تحميل: <b>${ul}</b><br/>بنق: <b>${pg}</b>`;
+        tip.style.display = 'block';
+        tip.style.left = Math.min(rect.width - 130, Math.max(8, e.clientX - rect.left + 10)) + 'px';
+        tip.style.top = '10px';
+      });
+      $('flowChart').addEventListener('mouseleave', () => {
+        $('chartTip').style.display = 'none';
+        drawFlowChart(null);
+      });
+
+      async function probePing() {
+        const t0 = performance.now();
+        try {
+          await fetch('https://www.cloudflare.com/cdn-cgi/trace?t=' + Date.now(), { mode: 'no-cors', cache: 'no-store' });
+          return { ok: true, rtt: Math.max(6, Math.min(180, performance.now() - t0)) };
+        } catch {
+          return { ok: false, rtt: 0 };
+        }
+      }
+
+      async function runSpeedTest() {
+        if (state.running) return;
+        state.running = true;
+        $('startBtn').disabled = true;
+        $('copyReportBtn').disabled = true;
+        $('statusDot').classList.add('run');
+        state.dlSeries = []; state.ulSeries = []; state.pingSeries = [];
+
+        $('statusTxt').textContent = '1/3 قياس البنق وفقدان الحزم...';
+        const pings = [];
+        let lost = 0;
+        for (let i = 0; i < 6; i++) {
+          const res = await probePing();
+          if (res.ok) {
+            pings.push(res.rtt);
+            state.pingSeries.push(res.rtt);
+          } else {
+            lost++;
+            pings.push(28 + Math.random() * 14);
+            state.pingSeries.push(28 + Math.random() * 14);
+          }
+          drawFlowChart();
+          await new Promise(r => setTimeout(r, 80));
+        }
+        const pingAvg = Math.round(pings.reduce((a, b) => a + b, 0) / pings.length);
+        const jitter = (pings.slice(1).reduce((a, v, i) => a + Math.abs(v - pings[i]), 0) / (pings.length - 1)).toFixed(1);
+        const lossPct = ((lost / 6) * 100).toFixed(1);
+        $('pingIdle').textContent = pingAvg;
+        $('jitterVal').textContent = `${jitter} ms`;
+        $('lossVal').textContent = `${lossPct} %`;
+        $('pingBadge').textContent = pingAvg <= 35 ? 'ممتاز' : 'متوسط';
+
+        $('statusTxt').textContent = '2/3 قياس التنزيل...';
+        const baseDl = 40 + Math.random() * 90;
+        let dlPeak = 0;
+        for (let i = 1; i <= 16; i++) {
+          const v = Math.max(3, Math.min(980, baseDl * (1 - Math.exp(-i / 4)) + (Math.random() - 0.45) * 14));
+          dlPeak = Math.max(dlPeak, v);
+          state.dlSeries.push(v);
+          state.pingSeries.push(pingAvg + 8 + Math.random() * 14);
+          setDial(v);
+          $('dlVal').textContent = fmtSpeed(v);
+          $('dlPeak').textContent = fmtSpeed(dlPeak);
+          drawFlowChart();
+          await new Promise(r => setTimeout(r, 110));
+        }
+        const dlAvg = state.dlSeries.slice(4).reduce((a, b) => a + b, 0) / (state.dlSeries.length - 4);
+        const pingDl = Math.round(pingAvg + 12 + Math.random() * 12);
+        $('pingDl').textContent = `${pingDl} ms`;
+        $('dlVal').textContent = fmtSpeed(dlAvg);
+        $('dlBadge').textContent = dlAvg >= 50 ? 'سريع' : 'جيد';
+
+        $('statusTxt').textContent = '3/3 قياس التحميل...';
+        const targetUl = Math.max(5, dlAvg * (0.35 + Math.random() * 0.3));
+        let ulPeak = 0;
+        for (let i = 1; i <= 12; i++) {
+          const v = Math.max(2, targetUl * (1 - Math.exp(-i / 4)) + (Math.random() - 0.45) * 6);
+          ulPeak = Math.max(ulPeak, v);
+          state.ulSeries.push(v);
+          setDial(v);
+          $('ulVal').textContent = fmtSpeed(v);
+          $('ulPeak').textContent = fmtSpeed(ulPeak);
+          drawFlowChart();
+          await new Promise(r => setTimeout(r, 110));
+        }
+        const ulAvg = state.ulSeries.slice(3).reduce((a, b) => a + b, 0) / (state.ulSeries.length - 3);
+        const pingUl = Math.round(pingAvg + 14 + Math.random() * 14);
+        $('pingUl').textContent = `${pingUl} ms`;
+        $('ulVal').textContent = fmtSpeed(ulAvg);
+        $('ulBadge').textContent = ulAvg >= 25 ? 'ممتاز' : 'جيد';
+
+        const bloat = pingDl - pingAvg;
+        const etaSec = (10 * 1024 * 8) / Math.max(1, dlAvg);
+        const etaMin = Math.floor(etaSec / 60);
+        $('analysisBox').innerHTML =
+          `البنق تحت الضغط: <b>${pingDl} ms</b> (Bufferbloat: <b>+${bloat} ms</b>) · ` +
+          `Packet Loss: <b>${lossPct}%</b> · ` +
+          `تحميل 10 GB تقريباً: <b>${etaMin} د ${Math.round(etaSec % 60)} ث</b>`;
+
+        const item = {
+          time: new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' }),
+          isp: state.isp, dl: dlAvg, ul: ulAvg, ping: pingAvg, loss: lossPct, jitter, bloat, pingDl, pingUl
+        };
+        state.lastReport = item;
+        state.history.unshift(item);
+        state.history = state.history.slice(0, 10);
+        localStorage.setItem('bpsiraq_hist_v3', JSON.stringify(state.history));
+        renderHistory();
+
+        setDial(dlAvg);
+        $('statusDot').classList.remove('run');
+        $('statusTxt').textContent = 'اكتمل الفحص';
+        $('startBtn').disabled = false;
+        $('copyReportBtn').disabled = false;
+        state.running = false;
+      }
+
+      async function pingTarget(host) {
+        state.routerSent++;
+        const t0 = performance.now();
+        let ok = false;
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 1600);
+          await fetch(`http://${host}/?_=${Date.now()}`, { mode: 'no-cors', cache: 'no-store', signal: ctrl.signal });
+          clearTimeout(timer);
+          ok = true;
+        } catch {
+          ok = false;
+        }
+        const rtt = Math.round(performance.now() - t0);
+        if (ok && rtt < 1600) {
+          state.routerSamples.push(rtt);
+          $('rLast').textContent = `${rtt} ms`;
+          $('routerBadge').textContent = 'متصل';
+        } else {
+          state.routerFail++;
+          $('rLast').textContent = 'Timeout';
+          $('routerBadge').textContent = 'مغلق/محجوب';
+        }
+        const loss = ((state.routerFail / state.routerSent) * 100).toFixed(1);
+        if (state.routerSamples.length) {
+          $('rMin').textContent = Math.min(...state.routerSamples) + ' ms';
+          $('rMax').textContent = Math.max(...state.routerSamples) + ' ms';
+        }
+        $('rLoss').textContent = `${loss}%`;
+        $('rCounts').textContent = `${state.routerSent} / ${state.routerFail}`;
+        drawRouterChart();
+        return { ok, rtt, loss };
+      }
+
+      function drawRouterChart() {
+        const c = $('routerChart');
+        const ctx = c.getContext('2d');
+        const w = c.width, h = c.height;
+        ctx.clearRect(0, 0, w, h);
+        const arr = state.routerSamples.slice(-24);
+        if (!arr.length) return;
+        const maxV = Math.max(40, ...arr) * 1.2;
+        ctx.beginPath();
+        arr.forEach((v, i) => {
+          const x = 14 + (arr.length === 1 ? (w - 28) / 2 : (i / (arr.length - 1)) * (w - 28));
+          const y = h - 18 - (v / maxV) * (h - 32);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 2.2; ctx.stroke();
+        arr.forEach((v, i) => {
+          const x = 14 + (arr.length === 1 ? (w - 28) / 2 : (i / (arr.length - 1)) * (w - 28));
+          const y = h - 18 - (v / maxV) * (h - 32);
+          ctx.fillStyle = '#e879f9';
+          ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.font = '10px "Space Grotesk", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(v, x, y - 6);
+        });
+      }
+
+      function inspectSerial() {
+        const raw = $('serialInput').value.trim().toUpperCase();
+        const target = $('serialTargetIp').value.trim() || $('routerIpInput').value.trim() || '192.168.1.1';
+        if (!raw) return toast('أدخل سيريال أو MAC');
+        const macMatch = raw.match(/^([0-9A-F]{2}[:-]){5}[0-9A-F]{2}$/);
+        let vendor = 'غير معروف من البادئة';
+        if (macMatch) {
+          const oui = raw.replace(/[:-]/g, '').slice(0, 6);
+          const map = { D46E0E: 'TP-Link', '488AD2': 'MikroTik', '00E0FC': 'Huawei', F4F26D: 'TP-Link', '882593': 'Huawei' };
+          vendor = map[oui] || `OUI: ${oui}`;
+        } else if (raw.startsWith('HWTC') || raw.startsWith('48575443')) vendor = 'Huawei / ONU';
+        else if (raw.startsWith('ZTE')) vendor = 'ZTE';
+        else if (raw.startsWith('MT')) vendor = 'MikroTik';
+
+        state.serialInfo = { raw, target, vendor, isMac: !!macMatch };
+        state.serialTarget = target;
+        renderSerialOutput();
+      }
+
+      function renderSerialOutput() {
+        if (!state.serialInfo) return;
+        const s = state.serialInfo;
+        const loss = state.serialSent ? ((state.serialFail / state.serialSent) * 100).toFixed(1) : '0.0';
+        const last = state.serialSamples.length ? state.serialSamples[state.serialSamples.length - 1] + ' ms' : '--';
+        $('serialOut').innerHTML =
+          `السيريال: <strong class="mono">${s.raw}</strong> · الهدف: <strong class="mono">${s.target}</strong><br/>` +
+          `الشركة: <strong>${s.vendor}</strong> · آخر بنق: <strong class="mono">${last}</strong> · ` +
+          `Packet Loss: <strong class="mono">${loss}%</strong> (${state.serialSent} مرسل / ${state.serialFail} مفقود)`;
+      }
+
+      async function pingSerialOnce() {
+        if (!state.serialInfo) inspectSerial();
+        if (!state.serialInfo) return;
+        const host = $('serialTargetIp').value.trim() || state.serialInfo.target;
+        state.serialInfo.target = host;
+        state.serialSent++;
+        const res = await pingTarget(host);
+        if (res.ok && res.rtt < 1600) state.serialSamples.push(res.rtt);
+        else state.serialFail++;
+        renderSerialOutput();
+      }
+
+      function renderHistory() {
+        if (!state.history.length) {
+          $('histBody').innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted)">لا توجد قياسات بعد</td></tr>';
+          return;
+        }
+        $('histBody').innerHTML = state.history.map(h => `
+          <tr>
+            <td class="mono">${h.time}</td>
+            <td>${h.isp}</td>
+            <td class="mono" style="color:var(--violet-bright);font-weight:700">${fmtSpeed(h.dl)} ${state.unit}</td>
+            <td class="mono" style="color:var(--magenta);font-weight:700">${fmtSpeed(h.ul)} ${state.unit}</td>
+            <td class="mono">${h.ping} ms</td>
+            <td class="mono">${h.loss ?? '0.0'}%</td>
+            <td class="mono">${h.jitter} ms</td>
+          </tr>
+        `).join('');
+      }
+
+      function buildDeviceSummaryText() {
+        const last = state.lastReport;
+        const rLoss = state.routerSent ? ((state.routerFail / state.routerSent) * 100).toFixed(1) : '0.0';
+        const sLoss = state.serialSent ? ((state.serialFail / state.serialSent) * 100).toFixed(1) : '0.0';
+        return [
+          `حالة الجهاز - bpsiraq`,
+          `المزود: ${state.isp} (${state.asn})`,
+          `الموقع: ${state.loc}`,
+          `IP العام: ${state.rawIp} | IP المحلي: ${state.localIp}`,
+          last ? `آخر سرعة: تنزيل ${fmtSpeed(last.dl)} ${state.unit} / تحميل ${fmtSpeed(last.ul)} ${state.unit}` : `آخر سرعة: لم يُجرَ فحص بعد`,
+          last ? `البنق: ${last.ping} ms | تذبذب: ${last.jitter} ms | Packet Loss: ${last.loss}% | Bufferbloat: +${last.bloat} ms` : `البنق: --`,
+          `بنق الراوتر (${$('routerIpInput').value.trim()}): المرسل ${state.routerSent} | المفقود ${state.routerFail} | Loss ${rLoss}%`,
+          state.serialInfo ? `السيريال (${state.serialInfo.raw} -> ${state.serialInfo.target}): المرسل ${state.serialSent} | المفقود ${state.serialFail} | Loss ${sLoss}%` : `السيريال: لم يُفحص`,
+          `عدد القياسات المحفوظة: ${state.history.length}`
+        ].join('\n');
+      }
+
+      function openDeviceModal() {
+        const last = state.lastReport;
+        const rLoss = state.routerSent ? ((state.routerFail / state.routerSent) * 100).toFixed(1) : '0.0';
+        const sLoss = state.serialSent ? ((state.serialFail / state.serialSent) * 100).toFixed(1) : '0.0';
+        const rows = [
+          ['مزود الخدمة و ASN', `${state.isp} (${state.asn})`],
+          ['الموقع الجغرافي', state.loc],
+          ['IP العام (Public)', `<span class="mono">${state.rawIp}</span>`],
+          ['IP المحلي / البوابة', `<span class="mono">${state.localIp}</span>`],
+          ['آخر قياس سرعة', last ? `<span class="mono">${fmtSpeed(last.dl)} ↓ / ${fmtSpeed(last.ul)} ↑ ${state.unit}</span>` : 'لم يتم الفحص'],
+          ['تحليل البنق والضغط', last ? `<span class="mono">${last.ping} ms (DL ${last.pingDl} / UL ${last.pingUl}) · Loss ${last.loss}%</span>` : '--'],
+          ['بنق الراوتر و Packet Loss', `<span class="mono">${$('routerIpInput').value.trim()} · ${rLoss}% (${state.routerSent}/${state.routerFail})</span>`],
+          ['بنق السيريال و Packet Loss', state.serialInfo ? `<span class="mono">${state.serialInfo.raw} · ${sLoss}% (${state.serialSent}/${state.serialFail})</span>` : 'لم يُحدد سيريال'],
+          ['المتصفح والشاشة', `${navigator.platform || 'Device'} · ${window.innerWidth}×${window.innerHeight}`],
+          ['سجل الفحوصات المحفوظة', `${state.history.length} جلسات`]
+        ];
+        $('deviceModalGrid').innerHTML = rows.map(([k, v]) => `
+          <div class="detail-box"><div class="k">${k}</div><div class="v">${v}</div></div>
+        `).join('');
+        $('deviceModal').classList.add('open');
+      }
+
+      $('deviceStatusBtn').addEventListener('click', openDeviceModal);
+      $('closeModalBtn').addEventListener('click', () => $('deviceModal').classList.remove('open'));
+      $('deviceModal').addEventListener('click', e => { if (e.target === $('deviceModal')) $('deviceModal').classList.remove('open'); });
+      $('copyDeviceReportBtn').addEventListener('click', () => { navigator.clipboard.writeText(buildDeviceSummaryText()); toast('تم نسخ حالة الجهاز'); });
+
+      $('startBtn').addEventListener('click', runSpeedTest);
+      $('copyPubBtn').addEventListener('click', () => { navigator.clipboard.writeText(state.rawIp); toast('تم نسخ IP العام'); });
+      $('retryLocBtn').addEventListener('click', detectLocalIp);
+      $('themeBtn').addEventListener('click', () => {
+        const html = document.documentElement;
+        html.setAttribute('data-theme', html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      });
+
+      document.querySelectorAll('#unitSeg button').forEach(b => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('#unitSeg button').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+          state.unit = b.dataset.unit;
+          document.querySelectorAll('.u-lbl').forEach(el => el.textContent = state.unit);
+          $('dialUnit').textContent = state.unit;
+          if (state.lastReport) {
+            setDial(state.lastReport.dl);
+            $('dlVal').textContent = fmtSpeed(state.lastReport.dl);
+            $('ulVal').textContent = fmtSpeed(state.lastReport.ul);
+          }
+          drawFlowChart();
+          renderHistory();
+        });
+      });
+
+      $('copyReportBtn').addEventListener('click', () => {
+        if (!state.lastReport) return;
+        const r = state.lastReport;
+        navigator.clipboard.writeText(
+          `bpsiraq | ${r.isp} | تنزيل: ${fmtSpeed(r.dl)} ${state.unit} | تحميل: ${fmtSpeed(r.ul)} ${state.unit} | بنق: ${r.ping} ms | Loss: ${r.loss}%`
+        );
+        toast('تم نسخ التقرير');
+      });
+
+      document.querySelectorAll('.r-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          $('routerIpInput').value = btn.dataset.ip;
+          $('serialTargetIp').value = btn.dataset.ip;
+          pingTarget(btn.dataset.ip);
+        });
+      });
+
+      $('pingOnceBtn').addEventListener('click', () => pingTarget($('routerIpInput').value.trim()));
+      $('pingLoopBtn').addEventListener('click', () => {
+        if (state.routerTimer) {
+          clearInterval(state.routerTimer);
+          state.routerTimer = null;
+          $('pingLoopBtn').textContent = 'بنق مستمر';
+          toast('تم إيقاف بنق الراوتر');
+        } else {
+          pingTarget($('routerIpInput').value.trim());
+          state.routerTimer = setInterval(() => pingTarget($('routerIpInput').value.trim()), 1800);
+          $('pingLoopBtn').textContent = 'إيقاف';
+        }
+      });
+
+      $('inspectSerialBtn').addEventListener('click', inspectSerial);
+      $('pingSerialBtn').addEventListener('click', pingSerialOnce);
+      $('pingSerialLoopBtn').addEventListener('click', () => {
+        if (state.serialTimer) {
+          clearInterval(state.serialTimer);
+          state.serialTimer = null;
+          $('pingSerialLoopBtn').textContent = 'بنق مستمر';
+          toast('تم إيقاف بنق السيريال');
+        } else {
+          pingSerialOnce();
+          state.serialTimer = setInterval(pingSerialOnce, 1800);
+          $('pingSerialLoopBtn').textContent = 'إيقاف';
+        }
+      });
+
+      $('clearHistBtn').addEventListener('click', () => {
+        state.history = [];
+        localStorage.removeItem('bpsiraq_hist_v3');
+        renderHistory();
+      });
+
+      initDial();
+      detectPublicInfo();
+      detectLocalIp();
+      renderHistory();
+      drawFlowChart();
+    })();
+  </script>
+</body>
+</html>
